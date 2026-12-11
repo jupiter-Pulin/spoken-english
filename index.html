@@ -322,6 +322,9 @@ a { color: inherit; text-decoration: none; }
       pointer-events: none;
     }
     .undo-bar { background: color-mix(in srgb, var(--success) 12%, var(--card)); border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
+    .ai-thread { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding-right: 2px; }
+    .ai-msg-user { align-self: flex-end; max-width: 90%; background: color-mix(in srgb, var(--primary) 18%, var(--background)); border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border)); border-radius: 0.65rem; padding: 0.4rem 0.65rem; color: var(--foreground); }
+    .ai-msg-bot { align-self: stretch; background: var(--background); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.55rem 0.7rem; color: var(--foreground); line-height: 1.65; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -731,10 +734,10 @@ a { color: inherit; text-decoration: none; }
         wrongMask: "en",
         revealedWrong: new Set(),
         lastPassed: null,
-        // Ask AI (shared across all 3 tabs by namespaced keyId: t-1 / b-1 / y-1)
+        // Ask AI (shared across all tabs by namespaced keyId: t-1 / b-1 / y-1)
         aiOpen: new Set(),
         aiInputs: {},
-        aiReplies: {},
+        aiThreads: {},
         aiLoading: new Set(),
         aiOnline: false,
         // Neural TTS
@@ -872,24 +875,25 @@ a { color: inherit; text-decoration: none; }
       // Shared Hydrogen Ask AI Drawer
       function buildConcisePrompt(item, userInput) {
         return [
-          "你是一位教中国成年人 10 年+ 的资深美式口语私教，最擅长一眼看穿中国学习者的「中式思维卡点」，用大白话和画面感让人瞬间顿悟。",
+          "你是一位教中国成年人 10 年+ 的资深美式口语私教，擅长精准看穿中式直译思维，用准确的大白话讲清英语真实规律。",
           `当前练习卡片：中文「${item.cn}」｜地道参考「${item.en}」｜核心短语「${item.key}」`,
           `我的输入：${userInput}`,
-          "要求：先意会我脑子里的中式直译逻辑或真正卡点（哪怕我打字简略/有拼错），绝不背词典腔、少用语法术语、禁止寒暄；若我在试说英文就判老外真实听感+点破中式思维+给顺嘴改法；若我在提问就用原始画面感讲透底层逻辑。控制在 3–5 短行、约 120–220 字，直白犀利讲透。"
+          "要求：1) 准确第一，严禁为了画面感硬编伪概念（词性/搭配规律直接用大白话讲透，有语境画面差异才讲画面感）；2) 哪怕打字简略或有拼错先意会我的中式思维卡点；3) 零寒暄，3–5 短行、约 100–200 字直接讲透并给最顺嘴的口语替换。"
         ].join("\n");
       }
 
       function formatAiReply(s) {
         return escHtml(s)
-          .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-[var(--foreground)]">$1</strong>')
-          .replace(/`([^`]+)`/g, '<code class="font-mono px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">$1</code>');
+          .replace(/`([^`]+)`/g, '<code class="font-mono px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-[var(--foreground)]">$1</strong>')
+          .replace(/(^|[\s（(：:])\*([^*\n]+)\*/g, '$1<em style="font-style:italic;color:var(--foreground)">$2</em>');
       }
 
       function renderAiDrawer(k) {
         if (!state.aiOpen.has(k)) return "";
         const val = state.aiInputs[k] || "";
         const isLoading = state.aiLoading.has(k);
-        const rep = state.aiReplies[k];
+        const thread = state.aiThreads[k] || [];
         const hasSR = ("SpeechRecognition" in window) || ("webkitSpeechRecognition" in window);
 
         if (!IS_LOCAL_HOST && !state.aiOnline) {
@@ -901,50 +905,65 @@ a { color: inherit; text-decoration: none; }
                   class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:border-[var(--primary)]" />
                 ${hasSR ? `<button data-ai-mic="${k}" title="语音说出你的英文" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer shrink-0">🎤</button>` : ''}
                 <button data-ai-copy="${k}" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer shrink-0">
-                  复制极简 Prompt
+                  复制私教 Prompt
                 </button>
                 <button data-ai-close="${k}" title="收起" class="px-1.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">✕</button>
               </div>
               <div class="text-[11px] text-[var(--muted-foreground)]">
-                复制后直接粘贴到手机 Gemini / ChatGPT App，按「懂中式思维的资深口语私教」风格 3–5 行讲透。
+                复制后粘贴到手机 Gemini / ChatGPT App，即可直接连续多轮追问。
               </div>
             </div>
           `;
         }
 
+        const turns = thread.filter(m => m.role === "assistant").length;
+        const threadHtml = thread.length ? `
+          <div data-ai-thread="${k}" class="ai-thread">
+            ${thread.map(m => {
+              if (m.role === "user") {
+                return `<div class="ai-msg-user"><span class="text-[11px] text-[var(--muted-foreground)]">你：</span>${escHtml(m.text)}</div>`;
+              }
+              if (m.role === "error") {
+                return `
+                  <div class="ai-msg-bot space-y-1.5">
+                    <div class="text-[var(--muted-foreground)]">${escHtml(m.text)}</div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <a href="http://127.0.0.1:4789" target="_blank" rel="noopener" class="text-[var(--link)] hover:underline">打开本地服务 http://127.0.0.1:4789 ↗</a>
+                      <button data-ai-copy="${k}" class="px-2 py-0.5 rounded border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">复制私教 Prompt</button>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="ai-msg-bot space-y-1">
+                  <div class="whitespace-pre-line">${formatAiReply(m.text)}</div>
+                  ${m.ms ? `<div class="text-[11px] text-[var(--muted-foreground)]">私教 · ${(m.ms / 1000).toFixed(1)}s</div>` : ''}
+                </div>
+              `;
+            }).join("")}
+            ${isLoading ? `<div class="ai-msg-bot text-[var(--muted-foreground)]">私教正在结合上下文思考...</div>` : ''}
+          </div>
+        ` : (isLoading ? `<div class="ai-msg-bot text-[var(--muted-foreground)]">私教正在思考...</div>` : '');
+
         return `
           <div data-ai-box="${k}" class="mt-2 pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
+            ${threadHtml}
             <div class="flex items-center gap-1.5">
               <input data-ai-input="${k}" type="text" value="${escHtml(val)}"
-                placeholder="输入你刚说的英文或中文提问，⌘+Enter 发送..."
+                placeholder="${turns ? '接着追问或反驳，⌘+Enter 发送...' : '输入你刚说的英文或中文提问，⌘+Enter 发送...'}"
                 class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:border-[var(--primary)]" />
               ${hasSR ? `<button data-ai-mic="${k}" title="语音说出你的英文" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer shrink-0">🎤</button>` : ''}
               <button data-ai-send="${k}" ${isLoading ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer shrink-0 disabled:opacity-50">
-                ${isLoading ? '对比中...' : '对比'}
+                ${isLoading ? '思考中...' : (turns ? '追问' : '发送')}
               </button>
               <button data-ai-close="${k}" title="收起" class="px-1.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">✕</button>
             </div>
-            ${isLoading ? `
-              <div class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">
-                Hydrogen 正在对比你的表达与原句...
+            ${thread.length ? `
+              <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
+                <span>连续对话模式（已记 ${turns} 轮上下文）</span>
+                <button data-ai-clear="${k}" class="hover:underline cursor-pointer">清空对话</button>
               </div>
-            ` : rep ? (rep.error ? `
-              <div class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-                <div class="text-[var(--muted-foreground)]">${escHtml(rep.error)}</div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <a href="http://127.0.0.1:4789" target="_blank" rel="noopener" class="text-[var(--link)] hover:underline">打开本地服务 http://127.0.0.1:4789 ↗</a>
-                  <button data-ai-copy="${k}" class="px-2 py-0.5 rounded border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">复制极简 Prompt</button>
-                </div>
-              </div>
-            ` : `
-              <div class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1 leading-relaxed text-[var(--foreground)]">
-                <div class="whitespace-pre-line">${formatAiReply(rep.text)}</div>
-                <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between pt-0.5">
-                  <span>gemini-4-hydrogen · 私教模式${rep.ms ? ' · ' + (rep.ms / 1000).toFixed(1) + 's' : ''}</span>
-                  <button data-ai-clear="${k}" class="hover:underline cursor-pointer">清除</button>
-                </div>
-              </div>
-            `) : ''}
+            ` : ''}
           </div>
         `;
       }
@@ -1490,9 +1509,13 @@ a { color: inherit; text-decoration: none; }
         if (wCard) {
           wCard.innerHTML = renderWrongCardInner(k, item);
         }
-        if (focusInput) {
-          const activeCard = state.tab === "wrong" ? wCard : card;
-          const inp = activeCard ? activeCard.querySelector(`[data-ai-input="${k}"]`) : null;
+        const activeCard = state.tab === "wrong" ? wCard : card;
+        if (activeCard) {
+          const thr = activeCard.querySelector(`[data-ai-thread="${k}"]`);
+          if (thr) thr.scrollTop = thr.scrollHeight;
+        }
+        if (focusInput && activeCard) {
+          const inp = activeCard.querySelector(`[data-ai-input="${k}"]`);
           if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
         }
       }
@@ -1534,24 +1557,31 @@ a { color: inherit; text-decoration: none; }
         if (!item) return;
         const userInput = (state.aiInputs[k] || "").trim();
         if (!userInput) { rerenderCard(k, true); return; }
+        if (!state.aiThreads[k]) state.aiThreads[k] = [];
+        const thread = state.aiThreads[k];
+        const priorHistory = thread
+          .filter(m => m.role === "user" || m.role === "assistant")
+          .slice(-10)
+          .map(m => ({ role: m.role, text: m.text }));
+        thread.push({ role: "user", text: userInput });
+        state.aiInputs[k] = "";
         state.aiLoading.add(k);
-        delete state.aiReplies[k];
         rerenderCard(k, false);
 
         try {
           const res = await fetch(API_BASE + "/api/ask", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: k, en: item.en, cn: item.cn, key: item.key, userInput })
+            body: JSON.stringify({ id: k, en: item.en, cn: item.cn, key: item.key, userInput, history: priorHistory })
           });
           const data = await res.json();
-          if (!res.ok || !data.ok) state.aiReplies[k] = { error: data.error || "Hydrogen 返回失败" };
-          else state.aiReplies[k] = { text: data.reply, ms: data.ms };
+          if (!res.ok || !data.ok) thread.push({ role: "error", text: data.error || "Hydrogen 返回失败" });
+          else thread.push({ role: "assistant", text: data.reply, ms: data.ms });
         } catch (err) {
-          state.aiReplies[k] = { error: "当前沙箱无法直连本地无头服务。请打开 http://127.0.0.1:4789 使用，或复制极简 Prompt：" };
+          thread.push({ role: "error", text: "当前页面无法直连本地无头服务。请打开 http://127.0.0.1:4789 使用，或复制私教 Prompt：" });
         } finally {
           state.aiLoading.delete(k);
-          rerenderCard(k, false);
+          rerenderCard(k, true);
         }
       }
 
@@ -1679,14 +1709,15 @@ a { color: inherit; text-decoration: none; }
         const aiMic = e.target.closest("[data-ai-mic]");
         if (aiMic) { e.stopPropagation(); startVoiceInput(aiMic.dataset.aiMic); return; }
         const aiClear = e.target.closest("[data-ai-clear]");
-        if (aiClear) { e.stopPropagation(); const k = aiClear.dataset.aiClear; delete state.aiReplies[k]; rerenderCard(k, true); return; }
+        if (aiClear) { e.stopPropagation(); const k = aiClear.dataset.aiClear; delete state.aiThreads[k]; rerenderCard(k, true); return; }
         const aiCopy = e.target.closest("[data-ai-copy]");
         if (aiCopy) {
           e.stopPropagation();
           const k = aiCopy.dataset.aiCopy;
           const item = ITEM_MAP.get(k);
           if (item) {
-            const promptText = buildConcisePrompt(item, state.aiInputs[k] || "(请帮我讲解这句的地道用法与替换)");
+            const lastUser = (state.aiThreads[k] || []).slice().reverse().find(m => m.role === "user");
+            const promptText = buildConcisePrompt(item, state.aiInputs[k] || (lastUser ? lastUser.text : "(请帮我讲解这句的地道用法与替换)"));
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(promptText).catch(() => {});
             } else {
@@ -1698,7 +1729,7 @@ a { color: inherit; text-decoration: none; }
               document.body.removeChild(ta);
             }
             aiCopy.textContent = "已复制 ✓";
-            setTimeout(() => { aiCopy.textContent = "复制极简 Prompt"; }, 1500);
+            setTimeout(() => { aiCopy.textContent = "复制私教 Prompt"; }, 1500);
           }
           return;
         }
@@ -2015,6 +2046,6 @@ a { color: inherit; text-decoration: none; }
       checkAiHealth();
     })();
   </script>
-  <!-- build:template_v2_fixed_fc_layout -->
+  <!-- build:template_v2_multiturn_tutor -->
 </body>
 </html>
