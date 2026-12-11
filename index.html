@@ -133,6 +133,7 @@ a { color: inherit; text-decoration: none; }
 .p-4 { padding: 1rem; }
 .p-6 { padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .p-10 { padding: 2.5rem; }
+.px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
 .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
 .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
 .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
@@ -188,6 +189,7 @@ a { color: inherit; text-decoration: none; }
 .text-\[var\(--foreground\)\] { color: var(--foreground); }
 .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
 .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+.text-\[var\(--primary\)\] { color: var(--primary); }
 .text-\[var\(--link\)\] { color: var(--link); }
 .text-\[var\(--error\)\] { color: var(--error); }
 .text-white { color: #ffffff; }
@@ -816,16 +818,17 @@ a { color: inherit; text-decoration: none; }
       // Shared Hydrogen Ask AI Drawer
       function buildConcisePrompt(item, userInput) {
         return [
-          "你是极简英语口语私教。严格控制在 3 行内、总字数 ≤90 字，禁止寒暄。",
-          `中文意思：${item.cn}`,
-          `参考原句：${item.en}（核心：${item.key}）`,
+          "你是一位教中国成年人 10 年+ 的资深美式口语私教，最擅长一眼看穿中国学习者的「中式思维卡点」，用大白话和画面感让人瞬间顿悟。",
+          `当前练习卡片：中文「${item.cn}」｜地道参考「${item.en}」｜核心短语「${item.key}」`,
           `我的输入：${userInput}`,
-          "若是英文尝试，固定按3行回复：",
-          "自然度：✅地道 / ⚠️能懂偏中式 / ❌有误（简短理由）",
-          "对比：与参考句的核心差别",
-          "建议：1句最自然口语",
-          "若是中文提问，直接用 ≤3 行极简回答。"
+          "要求：先意会我脑子里的中式直译逻辑或真正卡点（哪怕我打字简略/有拼错），绝不背词典腔、少用语法术语、禁止寒暄；若我在试说英文就判老外真实听感+点破中式思维+给顺嘴改法；若我在提问就用原始画面感讲透底层逻辑。控制在 3–5 短行、约 120–220 字，直白犀利讲透。"
         ].join("\n");
+      }
+
+      function formatAiReply(s) {
+        return escHtml(s)
+          .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-[var(--foreground)]">$1</strong>')
+          .replace(/`([^`]+)`/g, '<code class="font-mono px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">$1</code>');
       }
 
       function renderAiDrawer(k) {
@@ -849,7 +852,7 @@ a { color: inherit; text-decoration: none; }
                 <button data-ai-close="${k}" title="收起" class="px-1.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">✕</button>
               </div>
               <div class="text-[11px] text-[var(--muted-foreground)]">
-                复制后直接粘贴到手机 Gemini / ChatGPT App，即可 3 行内极简对比你的口语是否地道。
+                复制后直接粘贴到手机 Gemini / ChatGPT App，按「懂中式思维的资深口语私教」风格 3–5 行讲透。
               </div>
             </div>
           `;
@@ -881,9 +884,9 @@ a { color: inherit; text-decoration: none; }
               </div>
             ` : `
               <div class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1 leading-relaxed text-[var(--foreground)]">
-                <div class="whitespace-pre-line">${escHtml(rep.text)}</div>
+                <div class="whitespace-pre-line">${formatAiReply(rep.text)}</div>
                 <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between pt-0.5">
-                  <span>gemini-4-hydrogen${rep.ms ? ' · ' + (rep.ms / 1000).toFixed(1) + 's' : ''}</span>
+                  <span>gemini-4-hydrogen · 私教模式${rep.ms ? ' · ' + (rep.ms / 1000).toFixed(1) + 's' : ''}</span>
                   <button data-ai-clear="${k}" class="hover:underline cursor-pointer">清除</button>
                 </div>
               </div>
@@ -1954,6 +1957,6 @@ a { color: inherit; text-decoration: none; }
       checkAiHealth();
     })();
   </script>
-  <!-- build:template_v2_top200_ep38_wrongbook -->
+  <!-- build:template_v2_top200_ep38_tutor_v2 -->
 </body>
 </html>
