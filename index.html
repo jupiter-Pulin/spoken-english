@@ -131,7 +131,7 @@ a { color: inherit; text-decoration: none; }
 .p-3 { padding: 0.75rem; }
 .p-3\.5 { padding: 0.875rem; }
 .p-4 { padding: 1rem; }
-.p-6 { padding: 1.5rem; }
+.p-6 { padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .p-10 { padding: 2.5rem; }
 .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
 .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
@@ -143,6 +143,7 @@ a { color: inherit; text-decoration: none; }
 .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
 .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
 .pt-0\.5 { padding-top: 0.125rem; }
 .pt-2 { padding-top: 0.5rem; }
@@ -188,6 +189,7 @@ a { color: inherit; text-decoration: none; }
 .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
 .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
 .text-\[var\(--link\)\] { color: var(--link); }
+.text-\[var\(--error\)\] { color: var(--error); }
 .text-white { color: #ffffff; }
 .placeholder\:text-\[var\(--placeholder\)\]::placeholder { color: var(--placeholder); }
 .border { border-width: 1px; border-style: solid; }
@@ -262,6 +264,12 @@ a { color: inherit; text-decoration: none; }
     .chip-active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
     .chip-idle { background: var(--card); color: var(--muted-foreground); border-color: var(--border); }
     .chip-idle:hover { color: var(--foreground); }
+    .wrong-btn-idle { background: var(--background); color: var(--muted-foreground); border-color: var(--border); }
+    .wrong-btn-idle:hover { color: var(--error); border-color: var(--error); }
+    .wrong-btn-active { background: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error); border-color: color-mix(in srgb, var(--error) 48%, transparent); font-weight: 600; }
+    .pass-btn { background: var(--success); color: #0b1220; border-color: var(--success); font-weight: 600; }
+    .pass-btn:hover { opacity: 0.9; }
+    .undo-bar { background: color-mix(in srgb, var(--success) 12%, var(--card)); border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -328,11 +336,14 @@ a { color: inherit; text-decoration: none; }
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
           <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
             <span>Top 200 已掌握</span>
-            <span id="kpiPct" class="font-mono tabular-nums">0%</span>
+            <button data-tab="wrong" class="font-mono text-[var(--error)] hover:underline cursor-pointer" style="color:var(--error)">📌 错题 <span id="kpiWrongCount">0</span></button>
           </div>
-          <div class="mt-1 flex items-baseline gap-1.5">
-            <span id="kpiMastered" class="text-xl font-bold tabular-nums" style="color:var(--success)">0</span>
-            <span id="kpiTopDenom" class="text-xs text-[var(--muted-foreground)]">/ 200 块</span>
+          <div class="mt-1 flex items-baseline justify-between gap-1.5">
+            <div class="flex items-baseline gap-1.5">
+              <span id="kpiMastered" class="text-xl font-bold tabular-nums" style="color:var(--success)">0</span>
+              <span id="kpiTopDenom" class="text-xs text-[var(--muted-foreground)]">/ 200 块</span>
+            </div>
+            <span id="kpiPct" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">0%</span>
           </div>
           <div class="mt-1.5 h-1.5 w-full rounded-full bg-[var(--border)] overflow-hidden">
             <div id="kpiBar" class="h-full rounded-full transition-all duration-300" style="width:0%;background:var(--success)"></div>
@@ -352,6 +363,9 @@ a { color: inherit; text-decoration: none; }
         </button>
         <button data-tab="yt" class="tab-btn tab-idle px-3 py-2 rounded-lg border text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition">
           🎬 油管精选 (249)
+        </button>
+        <button data-tab="wrong" class="tab-btn tab-idle px-3 py-2 rounded-lg border text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition">
+          📌 错题集 (<span id="tabWrongTotal">0</span>)
         </button>
         <button data-tab="flashcards" class="tab-btn tab-idle px-3 py-2 rounded-lg border text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition">
           🃏 闪卡速背
@@ -484,7 +498,48 @@ a { color: inherit; text-decoration: none; }
       <div id="ytContainer" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
     </section>
 
-    <!-- TAB 4: FLASHCARDS -->
+    <!-- TAB 4: WRONG BOOK (MISTAKE NOTEBOOK) -->
+    <section id="view-wrong" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold text-[var(--foreground)]">📌 错题集 · 重点攻克记不住的短语</span>
+            <span class="text-[var(--muted-foreground)]">点「✓ 确认背过」会从错题集移出，原章节仍完整保留</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnWrongFlashcard" class="px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">
+              🃏 闪卡专刷错题
+            </button>
+            <button id="btnWrongSync" title="导出或粘贴同步码，跨设备同步已掌握进度与错题集" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">
+              同步进度码
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="wrongSrcFilters"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2">
+          <span id="wrongCountLabel">共 0 条错题</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="wrongMask" class="px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs">
+              <option value="en" selected>中译英自测（先看中文，点击显英文）</option>
+              <option value="cn">英译中自测（先看英文，点击显中文）</option>
+              <option value="none">中英全显</option>
+            </select>
+            <button id="btnToggleAllWrong" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] text-xs cursor-pointer">
+              全部展开
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="wrongUndoBar" class="hidden undo-bar border rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="wrongUndoText" class="text-[var(--foreground)]"></span>
+        <button id="btnWrongUndo" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] font-medium cursor-pointer">
+          撤销移出
+        </button>
+      </div>
+      <div id="wrongContainer" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- TAB 5: FLASHCARDS -->
     <section id="view-flashcards" class="hidden space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -492,6 +547,7 @@ a { color: inherit; text-decoration: none; }
           <select id="fcDeck" class="px-2.5 py-1.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs">
             <option value="top_unmastered">🔥 母语高频 Top 200（未掌握）</option>
             <option value="top_all">🔥 母语高频 Top 200（全部）</option>
+            <option value="wrong" id="fcWrongOpt">📌 错题集 (0)</option>
             <option value="bili_star" id="fcBiliOpt">🐶 汪汪国 1–38 集高频 (354)</option>
             <option value="yt_star">🎬 油管精选高频 (249)</option>
           </select>
@@ -522,6 +578,7 @@ a { color: inherit; text-decoration: none; }
           <button id="fcPrev" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">← 上一张</button>
           <button id="fcSpeak" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">🔊 真人朗读 (S)</button>
           <button id="fcFlip" class="px-4 py-2 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium cursor-pointer">翻面 (Space)</button>
+          <button id="fcWrong" class="px-4 py-2 rounded-lg border wrong-btn-idle text-xs sm:text-sm cursor-pointer">📌 记入错题</button>
           <button id="fcMark" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--success)] cursor-pointer">✓ 标为已掌握</button>
           <button id="fcNext" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">下一张 →</button>
         </div>
@@ -539,6 +596,7 @@ a { color: inherit; text-decoration: none; }
       const IS_LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:" || location.protocol === "about:" || location.protocol === "data:" || location.hostname === "";
       const API_BASE = location.protocol.startsWith("http") ? "" : "http://127.0.0.1:4789";
       const MASTER_KEY = "top180_mastered_v1";
+      const WRONG_KEY = "vocab_wrong_v1";
 
       const TOP_LIST = DATA.top180 || [];
       const BILI_LIST = DATA.bili || [];
@@ -555,20 +613,54 @@ a { color: inherit; text-decoration: none; }
         if (Array.isArray(saved)) masteredTop = new Set(saved);
       } catch (e) {}
 
+      let wrongOrder = [];
+      let wrongSet = new Set();
+      try {
+        const savedW = JSON.parse(localStorage.getItem(WRONG_KEY) || "[]");
+        if (Array.isArray(savedW)) {
+          savedW.forEach(k => {
+            if (typeof k === "string" && ITEM_MAP.has(k) && !wrongSet.has(k)) {
+              wrongOrder.push(k);
+              wrongSet.add(k);
+            }
+          });
+        }
+      } catch (e) {}
+
       function saveMastered() {
         try { localStorage.setItem(MASTER_KEY, JSON.stringify([...masteredTop])); } catch (e) {}
         updateKpis();
       }
 
+      function saveWrong() {
+        try { localStorage.setItem(WRONG_KEY, JSON.stringify(wrongOrder)); } catch (e) {}
+        updateKpis();
+      }
+
+      function addWrong(k) {
+        if (!ITEM_MAP.has(k) || wrongSet.has(k)) return;
+        wrongOrder.unshift(k);
+        wrongSet.add(k);
+        saveWrong();
+      }
+
+      function removeWrong(k) {
+        if (!wrongSet.has(k)) return;
+        wrongSet.delete(k);
+        wrongOrder = wrongOrder.filter(x => x !== k);
+        state.revealedWrong.delete(k);
+        saveWrong();
+      }
+
       const state = {
         tab: "top180",
         query: "",
-        // Top 180
+        // Top 200
         topCat: "all",
         topUnmastered: false,
         topMask: "en",
         revealedTop: new Set(),
-        // Bilibili Ep 1-20
+        // Bilibili Ep 1-38
         biliGroup: "all",
         biliEp: "all",
         biliStarOnly: true,
@@ -578,6 +670,11 @@ a { color: inherit; text-decoration: none; }
         ytCat: "all",
         ytMask: "en",
         revealedYt: new Set(),
+        // Mistake Notebook
+        wrongSrc: "all",
+        wrongMask: "en",
+        revealedWrong: new Set(),
+        lastPassed: null,
         // Ask AI (shared across all 3 tabs by namespaced keyId: t-1 / b-1 / y-1)
         aiOpen: new Set(),
         aiInputs: {},
@@ -707,6 +804,13 @@ a { color: inherit; text-decoration: none; }
         if (kpiBS) kpiBS.textContent = `${biliStar} 句实用口语`;
         if (tabBT) tabBT.textContent = biliTotal;
         if (fcBO) fcBO.textContent = `🐶 汪汪国 1–38 集高频 (${biliStar})`;
+        const wCnt = wrongOrder.length;
+        const kpiW = document.getElementById("kpiWrongCount");
+        const tabW = document.getElementById("tabWrongTotal");
+        const fcWO = document.getElementById("fcWrongOpt");
+        if (kpiW) kpiW.textContent = wCnt;
+        if (tabW) tabW.textContent = wCnt;
+        if (fcWO) fcWO.textContent = `📌 错题集 (${wCnt})`;
       }
 
       // Shared Hydrogen Ask AI Drawer
@@ -904,10 +1008,16 @@ a { color: inherit; text-decoration: none; }
         });
       }
 
+      function wrongToggleBtn(k) {
+        const inW = wrongSet.has(k);
+        return `<button data-wrong-toggle="${k}" title="${inW ? '已在错题集（点击取消）' : '加入错题集重点复习'}" class="px-2 py-0.5 rounded border text-xs cursor-pointer transition ${inW ? 'wrong-btn-active' : 'wrong-btn-idle'}">${inW ? '📌 错题中' : '+ 错题'}</button>`;
+      }
+
       function renderTopCardInner(x) {
+        const k = "t-" + x.id;
         const isM = masteredTop.has(x.id);
         return renderCardBody({
-          k: "t-" + x.id,
+          k,
           item: x,
           mode: state.topMask,
           isRev: state.topMask === "none" || state.revealedTop.has(x.id),
@@ -917,6 +1027,7 @@ a { color: inherit; text-decoration: none; }
             <span class="px-2 py-0.5 rounded bg-[var(--background)] text-[var(--muted-foreground)]">${escHtml(x.cat)}</span>
           `,
           badgeRight: `
+            ${wrongToggleBtn(k)}
             <button data-top-master="${x.id}" title="标记已形成肌肉记忆" class="px-2 py-0.5 rounded border text-xs cursor-pointer ${isM ? 'bg-[var(--success)] border-[var(--success)] text-white' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${isM ? '✓ 已熟' : '标熟'}</button>
           `
         });
@@ -989,9 +1100,10 @@ a { color: inherit; text-decoration: none; }
       }
 
       function renderBiliCardInner(b) {
+        const k = "b-" + b.id;
         const url = `https://www.bilibili.com/video/${b.bvid}/?t=${b.sec}`;
         return renderCardBody({
-          k: "b-" + b.id,
+          k,
           item: b,
           mode: state.biliMask,
           isRev: state.biliMask === "none" || state.revealedBili.has(b.id),
@@ -1000,7 +1112,10 @@ a { color: inherit; text-decoration: none; }
             ${b.star ? '<span class="star-badge px-1.5 py-0.5 rounded font-medium">⭐ 实用</span>' : ''}
             <span class="px-2 py-0.5 rounded bg-[var(--background)] text-[var(--muted-foreground)]">${escHtml(b.epTitle)}</span>
           `,
-          badgeRight: `<a href="${url}" target="_blank" rel="noopener" class="font-mono text-[var(--link)] hover:underline">${escHtml(b.ts)} ↗</a>`
+          badgeRight: `
+            ${wrongToggleBtn(k)}
+            <a href="${url}" target="_blank" rel="noopener" class="font-mono text-[var(--link)] hover:underline">${escHtml(b.ts)} ↗</a>
+          `
         });
       }
 
@@ -1047,8 +1162,9 @@ a { color: inherit; text-decoration: none; }
       }
 
       function renderYtCardInner(s) {
+        const k = "y-" + s.id;
         return renderCardBody({
-          k: "y-" + s.id,
+          k,
           item: s,
           mode: state.ytMask,
           isRev: state.ytMask === "none" || state.revealedYt.has(s.id),
@@ -1056,7 +1172,10 @@ a { color: inherit; text-decoration: none; }
             <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">#${String(s.id).padStart(3, '0')}</span>
             <span class="px-2 py-0.5 rounded bg-[var(--background)] text-[var(--muted-foreground)]">${escHtml(s.cat)}</span>
           `,
-          badgeRight: `<a href="${YT_BASE}&t=${s.sec}s" target="_blank" rel="noopener" class="font-mono text-[var(--link)] hover:underline">${escHtml(s.ts)} ↗</a>`
+          badgeRight: `
+            ${wrongToggleBtn(k)}
+            <a href="${YT_BASE}&t=${s.sec}s" target="_blank" rel="noopener" class="font-mono text-[var(--link)] hover:underline">${escHtml(s.ts)} ↗</a>
+          `
         });
       }
 
@@ -1077,26 +1196,152 @@ a { color: inherit; text-decoration: none; }
         `).join("");
       }
 
-      // ===== TAB 4: FLASHCARDS =====
+      // ===== TAB 4: WRONG BOOK (MISTAKE NOTEBOOK) =====
+      function buildWrongSrcFilters() {
+        const counts = { t: 0, b: 0, y: 0 };
+        wrongOrder.forEach(k => { counts[k[0]] = (counts[k[0]] || 0) + 1; });
+        const defs = [
+          ["all", `全部 (${wrongOrder.length})`],
+          ["t", `🔥 Top 200 (${counts.t})`],
+          ["b", `🐶 汪汪国 (${counts.b})`],
+          ["y", `🎬 油管精选 (${counts.y})`]
+        ];
+        const wrap = document.getElementById("wrongSrcFilters");
+        if (!wrap) return;
+        wrap.innerHTML = defs.map(([src, label]) =>
+          `<button data-wsrc="${src}" class="wsrc-btn ${state.wrongSrc === src ? 'chip-active' : 'chip-idle'} px-2.5 py-1 rounded-md border text-xs cursor-pointer">${label}</button>`
+        ).join("");
+      }
+
+      function getFilteredWrong() {
+        const q = state.query.trim().toLowerCase();
+        return wrongOrder
+          .filter(k => state.wrongSrc === "all" || k[0] === state.wrongSrc)
+          .map(k => ({ k, item: ITEM_MAP.get(k) }))
+          .filter(({ item }) => {
+            if (!item) return false;
+            if (q) {
+              const hay = `${item.en} ${item.cn} ${item.key} ${item.keyCn} ${item.cat || ""} ${item.epTitle || ""} ${item.tip || ""}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+      }
+
+      function renderWrongCardInner(k, item) {
+        let badgeLeft = "";
+        let linkHtml = "";
+        let extraTip = "";
+        if (k.startsWith("t-")) {
+          badgeLeft = `
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">🔥 #${String(item.id).padStart(3, '0')}</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] text-[var(--muted-foreground)]">${escHtml(item.cat)}</span>
+          `;
+          extraTip = item.tip || "";
+        } else if (k.startsWith("b-")) {
+          const url = `https://www.bilibili.com/video/${item.bvid}/?t=${item.sec}`;
+          badgeLeft = `
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">🐶 EP${String(item.ep).padStart(2, '0')}</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] text-[var(--muted-foreground)]">${escHtml(item.epTitle)}</span>
+          `;
+          linkHtml = `<a href="${url}" target="_blank" rel="noopener" class="font-mono text-[var(--link)] hover:underline">${escHtml(item.ts)} ↗</a>`;
+        } else {
+          badgeLeft = `
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">🎬 #${String(item.id).padStart(3, '0')}</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--background)] text-[var(--muted-foreground)]">${escHtml(item.cat)}</span>
+          `;
+          linkHtml = `<a href="${YT_BASE}&t=${item.sec}s" target="_blank" rel="noopener" class="font-mono text-[var(--link)] hover:underline">${escHtml(item.ts)} ↗</a>`;
+        }
+        return renderCardBody({
+          k,
+          item,
+          mode: state.wrongMask,
+          isRev: state.wrongMask === "none" || state.revealedWrong.has(k),
+          extraTip,
+          badgeLeft,
+          badgeRight: `
+            ${linkHtml}
+            <button data-wrong-pass="${k}" title="确认已经背过：从错题集移出，原章节保留" class="pass-btn px-2.5 py-0.5 rounded border text-xs cursor-pointer transition">✓ 确认背过</button>
+          `
+        });
+      }
+
+      function syncToggleAllWrong(list) {
+        const btn = document.getElementById("btnToggleAllWrong");
+        if (!btn) return;
+        if (state.wrongMask === "none") { btn.classList.add("hidden"); return; }
+        btn.classList.remove("hidden");
+        const allOpen = list.length > 0 && list.every(x => state.revealedWrong.has(x.k));
+        btn.textContent = allOpen ? "全部收起" : "全部展开";
+      }
+
+      function renderWrongUndo() {
+        const bar = document.getElementById("wrongUndoBar");
+        const txt = document.getElementById("wrongUndoText");
+        if (!bar || !txt) return;
+        if (!state.lastPassed) { bar.classList.add("hidden"); return; }
+        bar.classList.remove("hidden");
+        txt.textContent = `✓ 已确认背过「${state.lastPassed.item.key}」，已从错题集移出（原章节完整保留）。`;
+      }
+
+      function renderWrong() {
+        buildWrongSrcFilters();
+        renderWrongUndo();
+        const list = getFilteredWrong();
+        document.getElementById("wrongCountLabel").textContent = `显示 ${list.length} / 共 ${wrongOrder.length} 条错题`;
+        syncToggleAllWrong(list);
+        const wrap = document.getElementById("wrongContainer");
+        if (!wrongOrder.length) {
+          wrap.innerHTML = `<div class="col-span-full bg-[var(--card)] border border-[var(--border)] rounded-xl p-10 text-center space-y-2 text-sm text-[var(--muted-foreground)]">
+            <div class="text-base font-semibold text-[var(--foreground)]">错题集目前是空的 🎉</div>
+            <div class="text-xs">在「Top 200 / 汪汪国 / 油管精选」或「闪卡速背」里遇到记不住的短语，点卡片右上角 <strong>+ 错题</strong> 就会统一收在这里。</div>
+          </div>`;
+          return;
+        }
+        if (!list.length) {
+          wrap.innerHTML = `<div class="col-span-full bg-[var(--card)] border border-[var(--border)] rounded-xl p-10 text-center text-sm text-[var(--muted-foreground)]">当前筛选条件下没有错题。</div>`;
+          return;
+        }
+        const clickable = state.wrongMask !== "none" ? "cursor-pointer select-none" : "";
+        wrap.innerHTML = list.map(({ k, item }) => `
+          <article data-wrong-card="${k}" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 hover:border-[var(--primary)] transition ${clickable}">
+            ${renderWrongCardInner(k, item)}
+          </article>
+        `).join("");
+      }
+
+      // ===== TAB 5: FLASHCARDS =====
+      function toFlashcardObj(k, item) {
+        if (k.startsWith("t-")) {
+          return {
+            type: "top", k, id: item.id, frontCn: item.cn, subHint: `核心表达：${item.keyCn}`, frontEn: item.key,
+            en: item.en, cn: item.cn, tip: item.tip, meta: `🔥 Top 200 · #${item.id} · ${item.cat}`
+          };
+        }
+        if (k.startsWith("b-")) {
+          return {
+            type: "bili", k, id: item.id, frontCn: item.cn, subHint: `核心表达：${item.keyCn}`, frontEn: item.en,
+            en: item.en, cn: item.cn, tip: `EP${item.ep} · ${item.epTitle}`, link: `https://www.bilibili.com/video/${item.bvid}/?t=${item.sec}`, ts: item.ts,
+            meta: `🐶 汪汪国 EP${String(item.ep).padStart(2, '0')} · ${item.epTitle}`
+          };
+        }
+        return {
+          type: "yt", k, id: item.id, frontCn: item.cn, subHint: `核心表达：${item.keyCn}`, frontEn: item.key,
+          en: item.en, cn: item.cn, tip: `${item.pos} ${item.key}`, link: `${YT_BASE}&t=${item.sec}s`, ts: item.ts,
+          meta: `🎬 油管精选 · #${item.id} · ${item.cat}`
+        };
+      }
+
       function buildFlashcardDeck(shuffle) {
         if (state.fcDeck === "top_unmastered" || state.fcDeck === "top_all") {
           const pool = state.fcDeck === "top_unmastered" ? TOP_LIST.filter(x => !masteredTop.has(x.id)) : TOP_LIST;
-          state.fcItems = pool.map(x => ({
-            type: "top", id: x.id, frontCn: x.cn, subHint: `核心表达：${x.keyCn}`, frontEn: x.key,
-            en: x.en, cn: x.cn, tip: x.tip, meta: `🔥 Top 200 · #${x.id} · ${x.cat}`
-          }));
+          state.fcItems = pool.map(x => toFlashcardObj("t-" + x.id, x));
+        } else if (state.fcDeck === "wrong") {
+          state.fcItems = wrongOrder.map(k => toFlashcardObj(k, ITEM_MAP.get(k))).filter(Boolean);
         } else if (state.fcDeck === "bili_star") {
-          state.fcItems = BILI_LIST.filter(b => b.star).map(b => ({
-            type: "bili", id: b.id, frontCn: b.cn, subHint: `核心表达：${b.keyCn}`, frontEn: b.en,
-            en: b.en, cn: b.cn, tip: `EP${b.ep} · ${b.epTitle}`, link: `https://www.bilibili.com/video/${b.bvid}/?t=${b.sec}`, ts: b.ts,
-            meta: `🐶 汪汪国 EP${String(b.ep).padStart(2, '0')} · ${b.epTitle}`
-          }));
+          state.fcItems = BILI_LIST.filter(b => b.star).map(b => toFlashcardObj("b-" + b.id, b));
         } else {
-          state.fcItems = YT_LIST.map(s => ({
-            type: "yt", id: s.id, frontCn: s.cn, subHint: `核心表达：${s.keyCn}`, frontEn: s.key,
-            en: s.en, cn: s.cn, tip: `${s.pos} ${s.key}`, link: `${YT_BASE}&t=${s.sec}s`, ts: s.ts,
-            meta: `🎬 油管精选 · #${s.id} · ${s.cat}`
-          }));
+          state.fcItems = YT_LIST.map(s => toFlashcardObj("y-" + s.id, s));
         }
         if (shuffle) {
           for (let i = state.fcItems.length - 1; i > 0; i--) {
@@ -1113,10 +1358,12 @@ a { color: inherit; text-decoration: none; }
         const total = state.fcItems.length;
         document.getElementById("fcCounter").textContent = total ? `${state.fcIndex + 1} / ${total}` : "0 / 0";
         if (!total) {
-          document.getElementById("fcFront").textContent = "当前题库已全部掌握！";
+          document.getElementById("fcFront").textContent = state.fcDeck === "wrong" ? "错题集已全部清空！太棒了 🎉" : "当前题库已全部掌握！";
           document.getElementById("fcSubHint").textContent = "";
           document.getElementById("fcMeta").textContent = "";
           document.getElementById("fcBack").classList.add("hidden");
+          const wBtn0 = document.getElementById("fcWrong");
+          if (wBtn0) wBtn0.classList.add("hidden");
           return;
         }
         if (state.fcIndex >= total) state.fcIndex = 0;
@@ -1139,6 +1386,21 @@ a { color: inherit; text-decoration: none; }
           ${cur.tip ? `<div class="text-xs" style="color:var(--chart-1)">💡 ${escHtml(cur.tip)}</div>` : ''}
         `;
 
+        const wBtn = document.getElementById("fcWrong");
+        if (wBtn) {
+          wBtn.classList.remove("hidden", "wrong-btn-idle", "wrong-btn-active", "pass-btn");
+          if (state.fcDeck === "wrong") {
+            wBtn.classList.add("pass-btn");
+            wBtn.textContent = "✓ 确认背过（移出错题）";
+          } else if (wrongSet.has(cur.k)) {
+            wBtn.classList.add("wrong-btn-active");
+            wBtn.textContent = "📌 已在错题（点取消）";
+          } else {
+            wBtn.classList.add("wrong-btn-idle");
+            wBtn.textContent = "📌 记入错题";
+          }
+        }
+
         const mBtn = document.getElementById("fcMark");
         if (cur.type === "top") {
           mBtn.classList.remove("hidden");
@@ -1150,19 +1412,26 @@ a { color: inherit; text-decoration: none; }
 
       // ===== SINGLE CARD RERENDER & HYDROGEN CALL =====
       function rerenderCard(k, focusInput) {
-        const card = document.querySelector(`[data-card="${k}"]`);
         const item = ITEM_MAP.get(k);
-        if (!card || !item) return;
-        if (k.startsWith("t-")) {
-          card.innerHTML = renderTopCardInner(item);
-          card.classList.toggle("opacity-70", masteredTop.has(item.id));
-        } else if (k.startsWith("b-")) {
-          card.innerHTML = renderBiliCardInner(item);
-        } else if (k.startsWith("y-")) {
-          card.innerHTML = renderYtCardInner(item);
+        if (!item) return;
+        const card = document.querySelector(`[data-card="${k}"]`);
+        if (card) {
+          if (k.startsWith("t-")) {
+            card.innerHTML = renderTopCardInner(item);
+            card.classList.toggle("opacity-70", masteredTop.has(item.id));
+          } else if (k.startsWith("b-")) {
+            card.innerHTML = renderBiliCardInner(item);
+          } else if (k.startsWith("y-")) {
+            card.innerHTML = renderYtCardInner(item);
+          }
+        }
+        const wCard = document.querySelector(`[data-wrong-card="${k}"]`);
+        if (wCard) {
+          wCard.innerHTML = renderWrongCardInner(k, item);
         }
         if (focusInput) {
-          const inp = card.querySelector(`[data-ai-input="${k}"]`);
+          const activeCard = state.tab === "wrong" ? wCard : card;
+          const inp = activeCard ? activeCard.querySelector(`[data-ai-input="${k}"]`) : null;
           if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
         }
       }
@@ -1252,21 +1521,30 @@ a { color: inherit; text-decoration: none; }
           b.classList.toggle("tab-active", active);
           b.classList.toggle("tab-idle", !active);
         });
-        ["top180", "bili", "yt", "flashcards"].forEach(t => {
+        ["top180", "bili", "yt", "wrong", "flashcards"].forEach(t => {
           document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
         });
         if (tab === "top180") renderTop180();
         else if (tab === "bili") renderBili();
         else if (tab === "yt") renderYt();
+        else if (tab === "wrong") renderWrong();
         else if (tab === "flashcards") {
-          if (!state.fcItems.length) buildFlashcardDeck(false);
+          if (!state.fcItems.length || state.fcDeck === "wrong") buildFlashcardDeck(false);
           else renderFlashcard();
         }
       }
 
       function exportCsv() {
         let rows, filename;
-        if (state.tab === "bili") {
+        if (state.tab === "wrong") {
+          rows = [["来源", "编号/集数", "核心表达", "表达释义", "英文原句", "中文意思"]];
+          getFilteredWrong().forEach(({ k, item }) => {
+            const src = k.startsWith("t-") ? "Top 200" : (k.startsWith("b-") ? "汪汪国" : "油管精选");
+            const ref = k.startsWith("b-") ? `EP${item.ep} ${item.epTitle}` : `#${item.id} ${item.cat}`;
+            rows.push([src, ref, item.key, item.keyCn, item.en, item.cn]);
+          });
+          filename = "wrong_book.csv";
+        } else if (state.tab === "bili") {
           rows = [["集数", "主题", "时间戳", "中文意思", "英文原句", "核心表达", "表达释义"]];
           getFilteredBili().forEach(b => rows.push([`EP${b.ep}`, b.epTitle, b.ts, b.cn, b.en, b.key, b.keyCn]));
           filename = "wangwangguo_ep1_38.csv";
@@ -1300,6 +1578,28 @@ a { color: inherit; text-decoration: none; }
           if (masteredTop.has(id)) masteredTop.delete(id); else masteredTop.add(id);
           saveMastered();
           if (state.topUnmastered) renderTop180(); else rerenderCard("t-" + id, false);
+          return;
+        }
+
+        const wToggle = e.target.closest("[data-wrong-toggle]");
+        if (wToggle) {
+          e.stopPropagation();
+          const k = wToggle.dataset.wrongToggle;
+          if (wrongSet.has(k)) removeWrong(k); else addWrong(k);
+          rerenderCard(k, false);
+          if (state.tab === "wrong") renderWrong();
+          return;
+        }
+
+        const wPass = e.target.closest("[data-wrong-pass]");
+        if (wPass) {
+          e.stopPropagation();
+          const k = wPass.dataset.wrongPass;
+          const item = ITEM_MAP.get(k);
+          removeWrong(k);
+          state.lastPassed = item ? { k, item } : null;
+          rerenderCard(k, false);
+          renderWrong();
           return;
         }
 
@@ -1342,6 +1642,18 @@ a { color: inherit; text-decoration: none; }
           return;
         }
         if (e.target.closest("[data-ai-box]")) return;
+
+        // Card click-to-reveal (mistake notebook)
+        const wCard = e.target.closest("[data-wrong-card]");
+        if (wCard && !e.target.closest("a") && !e.target.closest("button")) {
+          const k = wCard.dataset.wrongCard;
+          if (state.wrongMask !== "none") {
+            if (state.revealedWrong.has(k)) state.revealedWrong.delete(k); else state.revealedWrong.add(k);
+            rerenderCard(k, false);
+            syncToggleAllWrong(getFilteredWrong());
+          }
+          return;
+        }
 
         // Card click-to-reveal
         const card = e.target.closest("[data-card]");
@@ -1388,6 +1700,9 @@ a { color: inherit; text-decoration: none; }
         }
         const bepBtn = e.target.closest("[data-bep]");
         if (bepBtn) { state.biliEp = bepBtn.dataset.bep; buildBiliEpFilters(); renderBili(); return; }
+
+        const wsrcBtn = e.target.closest("[data-wsrc]");
+        if (wsrcBtn) { state.wrongSrc = wsrcBtn.dataset.wsrc; renderWrong(); return; }
       });
 
       document.getElementById("globalSearch").addEventListener("input", (e) => {
@@ -1395,6 +1710,7 @@ a { color: inherit; text-decoration: none; }
         if (state.tab === "top180") renderTop180();
         else if (state.tab === "bili") renderBili();
         else if (state.tab === "yt") renderYt();
+        else if (state.tab === "wrong") renderWrong();
       });
 
       // Top 180 controls
@@ -1407,43 +1723,99 @@ a { color: inherit; text-decoration: none; }
       });
       function encodeMasteredCode() {
         const nums = [...masteredTop].filter(n => Number.isInteger(n) && n >= 1 && n <= TOP_LIST.length).sort((a, b) => a - b);
-        if (!nums.length) return "T200:";
         const ranges = [];
-        let s = nums[0], e = nums[0];
-        for (let i = 1; i < nums.length; i++) {
-          if (nums[i] === e + 1) e = nums[i];
-          else { ranges.push(s === e ? String(s) : `${s}-${e}`); s = e = nums[i]; }
+        if (nums.length) {
+          let s = nums[0], e = nums[0];
+          for (let i = 1; i < nums.length; i++) {
+            if (nums[i] === e + 1) e = nums[i];
+            else { ranges.push(s === e ? String(s) : `${s}-${e}`); s = e = nums[i]; }
+          }
+          ranges.push(s === e ? String(s) : `${s}-${e}`);
         }
-        ranges.push(s === e ? String(s) : `${s}-${e}`);
-        return "T200:" + ranges.join(",");
+        const mPart = "T200:" + ranges.join(",");
+        if (!wrongOrder.length) return mPart;
+        const wPart = wrongOrder.map(k => k.replace("-", "")).join(",");
+        return `${mPart}|W:${wPart}`;
       }
 
-      function decodeMasteredCode(code) {
-        const clean = String(code || "").trim().replace(/^T(?:180|200):/i, "");
-        const out = new Set();
-        if (!clean) return out;
-        for (const part of clean.split(",")) {
-          const m = part.trim().match(/^(\d+)(?:-(\d+))?$/);
-          if (!m) return null;
-          const a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) : a;
-          if (a < 1 || b > TOP_LIST.length || a > b) return null;
-          for (let x = a; x <= b; x++) out.add(x);
+      function decodeSyncCode(code) {
+        const raw = String(code || "").trim();
+        const segs = raw.split("|");
+        const mSeg = (segs[0] || "").trim().replace(/^T(?:180|200):/i, "");
+        const mOut = new Set();
+        if (mSeg) {
+          for (const part of mSeg.split(",")) {
+            const m = part.trim().match(/^(\d+)(?:-(\d+))?$/);
+            if (!m) return null;
+            const a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) : a;
+            if (a < 1 || b > TOP_LIST.length || a > b) return null;
+            for (let x = a; x <= b; x++) mOut.add(x);
+          }
         }
-        return out;
+        let wOut = null;
+        if (segs.length > 1) {
+          const wRaw = segs.slice(1).join("|").trim().replace(/^W:/i, "");
+          wOut = [];
+          const seen = new Set();
+          if (wRaw) {
+            for (const tok of wRaw.split(",")) {
+              const m = tok.trim().match(/^([tby])-?(\d+)$/i);
+              if (!m) return null;
+              const k = `${m[1].toLowerCase()}-${parseInt(m[2], 10)}`;
+              if (ITEM_MAP.has(k) && !seen.has(k)) { seen.add(k); wOut.push(k); }
+            }
+          }
+        }
+        return { mastered: mOut, wrong: wOut };
       }
 
-      document.getElementById("btnSyncProgress").addEventListener("click", () => {
+      function openSyncPrompt() {
         const cur = encodeMasteredCode();
         const input = window.prompt(
-          `当前已掌握 ${masteredTop.size} 条。\n复制下方进度码可导入另一台设备，或直接粘贴新进度码覆盖：`,
+          `当前已掌握 ${masteredTop.size} 条，错题集 ${wrongOrder.length} 条。\n复制下方同步码可导入另一台设备，或粘贴同步码覆盖：`,
           cur
         );
         if (input === null || input.trim() === cur) return;
-        const parsed = decodeMasteredCode(input);
-        if (!parsed) { window.alert("进度码格式不对，示例：T200:1-12,18,25"); return; }
-        masteredTop = parsed;
+        const parsed = decodeSyncCode(input);
+        if (!parsed) { window.alert("同步码格式不对，示例：T200:1-12,18|W:t3,b14,y9"); return; }
+        masteredTop = parsed.mastered;
         saveMastered();
+        if (parsed.wrong !== null) {
+          wrongOrder = parsed.wrong;
+          wrongSet = new Set(wrongOrder);
+          saveWrong();
+        }
         renderTop180();
+        if (state.tab === "bili") renderBili();
+        else if (state.tab === "yt") renderYt();
+        else if (state.tab === "wrong") renderWrong();
+      }
+
+      document.getElementById("btnSyncProgress").addEventListener("click", openSyncPrompt);
+      document.getElementById("btnWrongSync").addEventListener("click", openSyncPrompt);
+
+      // Wrong book controls
+      document.getElementById("wrongMask").addEventListener("change", (e) => {
+        state.wrongMask = e.target.value; state.revealedWrong.clear(); renderWrong();
+      });
+      document.getElementById("btnToggleAllWrong").addEventListener("click", () => {
+        const list = getFilteredWrong();
+        const allOpen = list.length > 0 && list.every(x => state.revealedWrong.has(x.k));
+        if (allOpen) list.forEach(x => state.revealedWrong.delete(x.k)); else list.forEach(x => state.revealedWrong.add(x.k));
+        renderWrong();
+      });
+      document.getElementById("btnWrongUndo").addEventListener("click", () => {
+        if (!state.lastPassed) return;
+        const { k } = state.lastPassed;
+        addWrong(k);
+        state.lastPassed = null;
+        rerenderCard(k, false);
+        renderWrong();
+      });
+      document.getElementById("btnWrongFlashcard").addEventListener("click", () => {
+        state.fcDeck = "wrong";
+        document.getElementById("fcDeck").value = "wrong";
+        switchTab("flashcards");
       });
 
       document.getElementById("btnTopReset").addEventListener("click", () => {
@@ -1508,6 +1880,23 @@ a { color: inherit; text-decoration: none; }
         const cur = state.fcItems[state.fcIndex];
         if (cur) speak(cur.en);
       });
+      document.getElementById("fcWrong").addEventListener("click", () => {
+        const cur = state.fcItems[state.fcIndex];
+        if (!cur) return;
+        if (state.fcDeck === "wrong") {
+          removeWrong(cur.k);
+          state.lastPassed = { k: cur.k, item: ITEM_MAP.get(cur.k) };
+          state.fcItems.splice(state.fcIndex, 1);
+          if (state.fcIndex >= state.fcItems.length) state.fcIndex = 0;
+          state.fcFlipped = false;
+          rerenderCard(cur.k, false);
+          renderFlashcard();
+        } else {
+          if (wrongSet.has(cur.k)) removeWrong(cur.k); else addWrong(cur.k);
+          rerenderCard(cur.k, false);
+          renderFlashcard();
+        }
+      });
       document.getElementById("fcMark").addEventListener("click", () => {
         const cur = state.fcItems[state.fcIndex];
         if (!cur || cur.type !== "top") return;
@@ -1565,6 +1954,6 @@ a { color: inherit; text-decoration: none; }
       checkAiHealth();
     })();
   </script>
-  <!-- build:template_v2_top200_ep38 -->
+  <!-- build:template_v2_top200_ep38_wrongbook -->
 </body>
 </html>
