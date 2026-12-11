@@ -131,6 +131,7 @@ a { color: inherit; text-decoration: none; }
 .p-3 { padding: 0.75rem; }
 .p-3\.5 { padding: 0.875rem; }
 .p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
 .p-6 { padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .p-10 { padding: 2.5rem; }
 .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
@@ -225,6 +226,7 @@ a { color: inherit; text-decoration: none; }
 @media (min-width: 640px) {
   .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sm\:p-5 { padding: 1.25rem; }
+  .sm\:p-7 { padding: 1.75rem; }
   .sm\:p-10 { padding: 2.5rem; }
   .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
   .sm\:py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
@@ -271,6 +273,54 @@ a { color: inherit; text-decoration: none; }
     .wrong-btn-active { background: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error); border-color: color-mix(in srgb, var(--error) 48%, transparent); font-weight: 600; }
     .pass-btn { background: var(--success); color: #0b1220; border-color: var(--success); font-weight: 600; }
     .pass-btn:hover { opacity: 0.9; }
+    html { scrollbar-gutter: stable; }
+    .fc-card-fixed {
+      height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .fc-front-zone {
+      flex: 0 0 136px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+    .fc-back-zone {
+      flex: 1 1 0%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-top: 1px solid var(--border);
+      padding-top: 0.85rem;
+      overflow-y: auto;
+    }
+    .fc-actions-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+    @media (min-width: 640px) {
+      .fc-actions-bar {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+    .fc-actions-bar > button {
+      width: 100%;
+      white-space: nowrap;
+      padding: 0.55rem 0.4rem;
+      text-align: center;
+    }
+    .fc-slot-empty {
+      visibility: hidden;
+      pointer-events: none;
+    }
     .undo-bar { background: color-mix(in srgb, var(--success) 12%, var(--card)); border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
   </style>
 </head>
@@ -565,24 +615,28 @@ a { color: inherit; text-decoration: none; }
       </div>
 
       <div class="max-w-2xl mx-auto">
-        <div id="fcCard" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 sm:p-10 text-center space-y-5 cursor-pointer select-none min-h-[280px] flex flex-col justify-center items-center shadow-sm hover:border-[var(--primary)] transition">
-          <div id="fcMeta" class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]"></div>
-          <div id="fcFront" class="text-xl sm:text-2xl font-bold tracking-tight leading-relaxed"></div>
-          <div id="fcSubHint" class="text-xs text-[var(--muted-foreground)]"></div>
-          <div id="fcHint" class="text-xs text-[var(--muted-foreground)]">点击卡片或按空格键翻面核对</div>
-          <div id="fcBack" class="hidden w-full pt-4 border-t border-[var(--border)] space-y-3">
-            <div id="fcAnswer" class="text-lg sm:text-xl font-semibold" style="color:var(--primary)"></div>
-            <div id="fcExample" class="text-left space-y-1.5 text-xs sm:text-sm bg-[var(--background)] p-3.5 rounded-xl border border-[var(--border)]"></div>
+        <div id="fcCard" class="fc-card-fixed bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-7 text-center cursor-pointer select-none shadow-sm hover:border-[var(--primary)] transition">
+          <div class="fc-front-zone">
+            <div id="fcMeta" class="flex items-center justify-center gap-2 text-xs text-[var(--muted-foreground)]"></div>
+            <div id="fcFront" class="text-lg sm:text-2xl font-bold tracking-tight leading-relaxed"></div>
+            <div id="fcSubHint" class="text-xs text-[var(--muted-foreground)]"></div>
+          </div>
+          <div class="fc-back-zone">
+            <div id="fcHint" class="text-xs text-[var(--muted-foreground)]">点击卡片或按空格键翻面核对</div>
+            <div id="fcBack" class="hidden w-full space-y-2.5">
+              <div id="fcAnswer" class="text-base sm:text-xl font-semibold" style="color:var(--primary)"></div>
+              <div id="fcExample" class="text-left space-y-1.5 text-xs sm:text-sm bg-[var(--background)] p-3 rounded-xl border border-[var(--border)]"></div>
+            </div>
           </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-          <button id="fcPrev" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">← 上一张</button>
-          <button id="fcSpeak" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">🔊 真人朗读 (S)</button>
-          <button id="fcFlip" class="px-4 py-2 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium cursor-pointer">翻面 (Space)</button>
-          <button id="fcWrong" class="px-4 py-2 rounded-lg border wrong-btn-idle text-xs sm:text-sm cursor-pointer">📌 记入错题</button>
-          <button id="fcMark" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--success)] cursor-pointer">✓ 标为已掌握</button>
-          <button id="fcNext" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">下一张 →</button>
+        <div class="mt-4 fc-actions-bar">
+          <button id="fcPrev" class="rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">← 上一张</button>
+          <button id="fcSpeak" class="rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">🔊 朗读 (S)</button>
+          <button id="fcFlip" class="rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium cursor-pointer">翻面 (Space)</button>
+          <button id="fcWrong" class="rounded-lg border wrong-btn-idle text-xs sm:text-sm cursor-pointer">📌 记错题</button>
+          <button id="fcMark" class="rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--success)] cursor-pointer">✓ 标已熟</button>
+          <button id="fcNext" class="rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm hover:border-[var(--primary)] cursor-pointer">下一张 →</button>
         </div>
       </div>
     </section>
@@ -1364,9 +1418,12 @@ a { color: inherit; text-decoration: none; }
           document.getElementById("fcFront").textContent = state.fcDeck === "wrong" ? "错题集已全部清空！太棒了 🎉" : "当前题库已全部掌握！";
           document.getElementById("fcSubHint").textContent = "";
           document.getElementById("fcMeta").textContent = "";
+          document.getElementById("fcHint").classList.add("hidden");
           document.getElementById("fcBack").classList.add("hidden");
           const wBtn0 = document.getElementById("fcWrong");
-          if (wBtn0) wBtn0.classList.add("hidden");
+          const mBtn0 = document.getElementById("fcMark");
+          if (wBtn0) wBtn0.classList.add("fc-slot-empty");
+          if (mBtn0) mBtn0.classList.add("fc-slot-empty");
           return;
         }
         if (state.fcIndex >= total) state.fcIndex = 0;
@@ -1391,25 +1448,26 @@ a { color: inherit; text-decoration: none; }
 
         const wBtn = document.getElementById("fcWrong");
         if (wBtn) {
-          wBtn.classList.remove("hidden", "wrong-btn-idle", "wrong-btn-active", "pass-btn");
+          wBtn.classList.remove("hidden", "fc-slot-empty", "wrong-btn-idle", "wrong-btn-active", "pass-btn");
           if (state.fcDeck === "wrong") {
             wBtn.classList.add("pass-btn");
-            wBtn.textContent = "✓ 确认背过（移出错题）";
+            wBtn.textContent = "✓ 确认背过";
           } else if (wrongSet.has(cur.k)) {
             wBtn.classList.add("wrong-btn-active");
-            wBtn.textContent = "📌 已在错题（点取消）";
+            wBtn.textContent = "📌 错题中";
           } else {
             wBtn.classList.add("wrong-btn-idle");
-            wBtn.textContent = "📌 记入错题";
+            wBtn.textContent = "📌 记错题";
           }
         }
 
         const mBtn = document.getElementById("fcMark");
         if (cur.type === "top") {
-          mBtn.classList.remove("hidden");
-          mBtn.textContent = masteredTop.has(cur.id) ? "✓ 已掌握（点击取消）" : "✓ 标为已掌握";
+          mBtn.classList.remove("hidden", "fc-slot-empty");
+          mBtn.textContent = masteredTop.has(cur.id) ? "✓ 已掌握" : "✓ 标已熟";
         } else {
-          mBtn.classList.add("hidden");
+          mBtn.classList.remove("hidden");
+          mBtn.classList.add("fc-slot-empty");
         }
       }
 
@@ -1957,6 +2015,6 @@ a { color: inherit; text-decoration: none; }
       checkAiHealth();
     })();
   </script>
-  <!-- build:template_v2_top200_ep38_tutor_v2 -->
+  <!-- build:template_v2_fixed_fc_layout -->
 </body>
 </html>
