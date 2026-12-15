@@ -76,7 +76,7 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 h1, p { margin: 0; }
-button, input, select { font: inherit; color: inherit; background: transparent; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; background: transparent; margin: 0; }
 a { color: inherit; text-decoration: none; }
 
 .hidden { display: none !important; }
@@ -91,6 +91,8 @@ a { color: inherit; text-decoration: none; }
 .shrink-0 { flex-shrink: 0; }
 .items-center { align-items: center; }
 .items-start { align-items: flex-start; }
+.items-end { align-items: flex-end; }
+
 .items-baseline { align-items: baseline; }
 .justify-between { justify-content: space-between; }
 .justify-center { justify-content: center; }
@@ -322,9 +324,10 @@ a { color: inherit; text-decoration: none; }
       pointer-events: none;
     }
     .undo-bar { background: color-mix(in srgb, var(--success) 12%, var(--card)); border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
-    .ai-thread { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding-right: 2px; }
-    .ai-msg-user { align-self: flex-end; max-width: 90%; background: color-mix(in srgb, var(--primary) 18%, var(--background)); border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border)); border-radius: 0.65rem; padding: 0.4rem 0.65rem; color: var(--foreground); }
-    .ai-msg-bot { align-self: stretch; background: var(--background); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.55rem 0.7rem; color: var(--foreground); line-height: 1.65; }
+    .ai-thread { max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding-right: 2px; }
+    .ai-msg-user { align-self: flex-end; max-width: 90%; background: color-mix(in srgb, var(--primary) 18%, var(--background)); border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border)); border-radius: 0.65rem; padding: 0.4rem 0.65rem; color: var(--foreground); white-space: pre-line; }
+    .ai-msg-bot { align-self: stretch; background: var(--background); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.6rem 0.75rem; color: var(--foreground); line-height: 1.68; }
+    .ai-textarea { resize: none; min-height: 34px; max-height: 160px; overflow-y: auto; line-height: 1.45; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -347,6 +350,12 @@ a { color: inherit; text-decoration: none; }
             <span id="aiStatusDot" class="w-2 h-2 rounded-full inline-block" style="background:var(--muted-foreground)"></span>
             <span id="aiStatusText">检测本地服务...</span>
           </span>
+          <select id="aiModel" title="私教 AI 模型（支持随时切换对比）" class="px-2 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">
+            <option value="claude-sonnet-5-5-medium">🧠 Claude Sonnet 5.5</option>
+            <option value="claude-opus-5-5-medium">🧠 Claude Opus 5.5</option>
+            <option value="gemini-4-neon-medium">✨ Gemini 4 Neon</option>
+            <option value="gemini-4-hydrogen-medium">⚡ Gemini 4 Hydrogen</option>
+          </select>
           <select id="ttsVoice" title="朗读音色（微软神经语音）" class="px-2 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">
             <option value="en-US-AvaMultilingualNeural">🔊 Ava 美音女声</option>
             <option value="en-US-AndrewMultilingualNeural">🔊 Andrew 美音男声</option>
@@ -740,6 +749,7 @@ a { color: inherit; text-decoration: none; }
         aiThreads: {},
         aiLoading: new Set(),
         aiOnline: false,
+        aiModel: "claude-sonnet-5-5-medium",
         // Neural TTS
         ttsOnline: false,
         ttsVoice: "en-US-AvaMultilingualNeural",
@@ -872,21 +882,28 @@ a { color: inherit; text-decoration: none; }
         if (fcWO) fcWO.textContent = `📌 错题集 (${wCnt})`;
       }
 
-      // Shared Hydrogen Ask AI Drawer
+      // Shared Ask AI Drawer
       function buildConcisePrompt(item, userInput) {
         return [
-          "你是一位教中国成年人 10 年+ 的资深美式口语私教，擅长精准看穿中式直译思维，用准确的大白话讲清英语真实规律。",
+          "你是一位教中国成年人 10 年+ 的资深美式英语私教，既懂母语者真实语感，又精通英语句法骨架与中式思维卡点。",
           `当前练习卡片：中文「${item.cn}」｜地道参考「${item.en}」｜核心短语「${item.key}」`,
           `我的输入：${userInput}`,
-          "要求：1) 准确第一，严禁为了画面感硬编伪概念（词性/搭配规律直接用大白话讲透，有语境画面差异才讲画面感）；2) 哪怕打字简略或有拼错先意会我的中式思维卡点；3) 零寒暄，3–5 短行、约 100–200 字直接讲透并给最顺嘴的口语替换。"
+          "要求：先真正读懂我的思路，明确区分「哪些结构其实成立」/「真正的语法硬伤」/「母语者更顺嘴的说法」，绝不草率一棒子打死，严禁硬编伪概念；简单问题短答，深度成分/逻辑追问请舒展讲透，零废话寒暄。"
         ].join("\n");
       }
 
       function formatAiReply(s) {
         return escHtml(s)
+          .replace(/^#{1,4}\s+(.+)$/gm, '<strong class="font-semibold text-[var(--foreground)]">$1</strong>')
           .replace(/`([^`]+)`/g, '<code class="font-mono px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">$1</code>')
           .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-[var(--foreground)]">$1</strong>')
           .replace(/(^|[\s（(：:])\*([^*\n]+)\*/g, '$1<em style="font-style:italic;color:var(--foreground)">$2</em>');
+      }
+
+      function autoResizeTextarea(el) {
+        if (!el || el.tagName !== "TEXTAREA") return;
+        el.style.height = "auto";
+        el.style.height = Math.min(el.scrollHeight, 160) + "px";
       }
 
       function renderAiDrawer(k) {
@@ -899,10 +916,10 @@ a { color: inherit; text-decoration: none; }
         if (!IS_LOCAL_HOST && !state.aiOnline) {
           return `
             <div data-ai-box="${k}" class="mt-2 pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <input data-ai-input="${k}" type="text" value="${escHtml(val)}"
-                  placeholder="输入你刚说的英文或中文疑问..."
-                  class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+              <div class="flex flex-wrap items-end gap-1.5">
+                <textarea data-ai-input="${k}" rows="1"
+                  placeholder="输入你刚说的英文或中文疑问（⌘+Enter 换行）..."
+                  class="ai-textarea flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:border-[var(--primary)]">${escHtml(val)}</textarea>
                 ${hasSR ? `<button data-ai-mic="${k}" title="语音说出你的英文" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer shrink-0">🎤</button>` : ''}
                 <button data-ai-copy="${k}" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer shrink-0">
                   复制私教 Prompt
@@ -937,21 +954,21 @@ a { color: inherit; text-decoration: none; }
               return `
                 <div class="ai-msg-bot space-y-1">
                   <div class="whitespace-pre-line">${formatAiReply(m.text)}</div>
-                  ${m.ms ? `<div class="text-[11px] text-[var(--muted-foreground)]">私教 · ${(m.ms / 1000).toFixed(1)}s</div>` : ''}
+                  <div class="text-[11px] text-[var(--muted-foreground)]">${escHtml(m.modelLabel || '私教')}${m.ms ? ' · ' + (m.ms / 1000).toFixed(1) + 's' : ''}</div>
                 </div>
               `;
             }).join("")}
-            ${isLoading ? `<div class="ai-msg-bot text-[var(--muted-foreground)]">私教正在结合上下文思考...</div>` : ''}
+            ${isLoading ? `<div class="ai-msg-bot text-[var(--muted-foreground)]">私教正在结合记忆与上下文思考...</div>` : ''}
           </div>
         ` : (isLoading ? `<div class="ai-msg-bot text-[var(--muted-foreground)]">私教正在思考...</div>` : '');
 
         return `
           <div data-ai-box="${k}" class="mt-2 pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
             ${threadHtml}
-            <div class="flex items-center gap-1.5">
-              <input data-ai-input="${k}" type="text" value="${escHtml(val)}"
-                placeholder="${turns ? '接着追问或反驳，⌘+Enter 发送...' : '输入你刚说的英文或中文提问，⌘+Enter 发送...'}"
-                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex items-end gap-1.5">
+              <textarea data-ai-input="${k}" rows="1"
+                placeholder="${turns ? '继续追问或反驳（Enter 发送，⌘+Enter 换行）...' : '输入英文试说或中文提问（Enter 发送，⌘+Enter 换行）...'}"
+                class="ai-textarea flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:border-[var(--primary)]">${escHtml(val)}</textarea>
               ${hasSR ? `<button data-ai-mic="${k}" title="语音说出你的英文" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer shrink-0">🎤</button>` : ''}
               <button data-ai-send="${k}" ${isLoading ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer shrink-0 disabled:opacity-50">
                 ${isLoading ? '思考中...' : (turns ? '追问' : '发送')}
@@ -960,7 +977,7 @@ a { color: inherit; text-decoration: none; }
             </div>
             ${thread.length ? `
               <div class="text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
-                <span>连续对话模式（已记 ${turns} 轮上下文）</span>
+                <span>连续对话（已记 ${turns} 轮 · 已加载 tutor-memory.md）</span>
                 <button data-ai-clear="${k}" class="hover:underline cursor-pointer">清空对话</button>
               </div>
             ` : ''}
@@ -1513,6 +1530,8 @@ a { color: inherit; text-decoration: none; }
         if (activeCard) {
           const thr = activeCard.querySelector(`[data-ai-thread="${k}"]`);
           if (thr) thr.scrollTop = thr.scrollHeight;
+          const inp0 = activeCard.querySelector(`[data-ai-input="${k}"]`);
+          if (inp0) autoResizeTextarea(inp0);
         }
         if (focusInput && activeCard) {
           const inp = activeCard.querySelector(`[data-ai-input="${k}"]`);
@@ -1529,7 +1548,9 @@ a { color: inherit; text-decoration: none; }
           dot.style.background = "var(--success)";
           txt.textContent = "手机随身版 · 系统美音";
           const voiceSel = document.getElementById("ttsVoice");
+          const modelSel = document.getElementById("aiModel");
           if (voiceSel) voiceSel.classList.add("hidden");
+          if (modelSel) modelSel.classList.add("hidden");
           return;
         }
         try {
@@ -1542,14 +1563,14 @@ a { color: inherit; text-decoration: none; }
             state.aiOnline = true;
             state.ttsOnline = !!info.tts;
             dot.style.background = "var(--success)";
-            txt.textContent = state.ttsOnline ? "Hydrogen + 真人语音已连接" : "Hydrogen 无头已连接";
+            txt.textContent = state.ttsOnline ? "私教 AI + 真人语音已连接" : "私教 AI 已连接";
             return;
           }
         } catch (e) {}
         state.aiOnline = false;
         state.ttsOnline = false;
         dot.style.background = "var(--warning)";
-        txt.innerHTML = `<a href="http://127.0.0.1:4789" target="_blank" rel="noopener" class="hover:underline">打开本地 Hydrogen 服务 ↗</a>`;
+        txt.innerHTML = `<a href="http://127.0.0.1:4789" target="_blank" rel="noopener" class="hover:underline">打开本地私教服务 ↗</a>`;
       }
 
       async function askHydrogen(k) {
@@ -1561,7 +1582,7 @@ a { color: inherit; text-decoration: none; }
         const thread = state.aiThreads[k];
         const priorHistory = thread
           .filter(m => m.role === "user" || m.role === "assistant")
-          .slice(-10)
+          .slice(-12)
           .map(m => ({ role: m.role, text: m.text }));
         thread.push({ role: "user", text: userInput });
         state.aiInputs[k] = "";
@@ -1572,13 +1593,13 @@ a { color: inherit; text-decoration: none; }
           const res = await fetch(API_BASE + "/api/ask", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: k, en: item.en, cn: item.cn, key: item.key, userInput, history: priorHistory })
+            body: JSON.stringify({ id: k, en: item.en, cn: item.cn, key: item.key, userInput, history: priorHistory, model: state.aiModel })
           });
           const data = await res.json();
-          if (!res.ok || !data.ok) thread.push({ role: "error", text: data.error || "Hydrogen 返回失败" });
-          else thread.push({ role: "assistant", text: data.reply, ms: data.ms });
+          if (!res.ok || !data.ok) thread.push({ role: "error", text: data.error || "AI 返回失败" });
+          else thread.push({ role: "assistant", text: data.reply, ms: data.ms, modelLabel: data.modelLabel || state.aiModel });
         } catch (err) {
-          thread.push({ role: "error", text: "当前页面无法直连本地无头服务。请打开 http://127.0.0.1:4789 使用，或复制私教 Prompt：" });
+          thread.push({ role: "error", text: "当前页面无法直连本地私教服务。请打开 http://127.0.0.1:4789 使用，或复制私教 Prompt：" });
         } finally {
           state.aiLoading.delete(k);
           rerenderCard(k, true);
@@ -1997,21 +2018,47 @@ a { color: inherit; text-decoration: none; }
         renderFlashcard();
       });
 
-      // Ask AI input sync & Cmd+Enter (IME safe)
+      // Ask AI input sync, Enter=Send (IME-safe), Cmd/Ctrl/Shift+Enter=Newline
+      let imeComposing = false;
+      let lastCompositionEnd = 0;
+      document.addEventListener("compositionstart", () => { imeComposing = true; });
+      document.addEventListener("compositionend", () => { imeComposing = false; lastCompositionEnd = Date.now(); });
+
       document.addEventListener("input", (e) => {
         const inp = e.target.closest("[data-ai-input]");
-        if (inp) state.aiInputs[inp.dataset.aiInput] = inp.value;
+        if (inp) {
+          state.aiInputs[inp.dataset.aiInput] = inp.value;
+          autoResizeTextarea(inp);
+        }
       });
       document.addEventListener("keydown", (e) => {
         const inp = e.target.closest("[data-ai-input]");
         if (inp) {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.isComposing && e.keyCode !== 229) {
-            e.preventDefault(); e.stopPropagation();
-            askHydrogen(inp.dataset.aiInput);
+          if (e.key === "Enter") {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) {
+              e.preventDefault();
+              e.stopPropagation();
+              const start = inp.selectionStart ?? inp.value.length;
+              const end = inp.selectionEnd ?? inp.value.length;
+              inp.value = inp.value.slice(0, start) + "\n" + inp.value.slice(end);
+              inp.selectionStart = inp.selectionEnd = start + 1;
+              state.aiInputs[inp.dataset.aiInput] = inp.value;
+              autoResizeTextarea(inp);
+              return;
+            }
+            if (e.isComposing || imeComposing || e.keyCode === 229 || (Date.now() - lastCompositionEnd < 100)) {
+              return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            if (IS_LOCAL_HOST || state.aiOnline) {
+              askHydrogen(inp.dataset.aiInput);
+            }
           }
           return;
         }
-        if (state.tab !== "flashcards" || document.activeElement.tagName === "INPUT") return;
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        if (state.tab !== "flashcards" || tag === "INPUT" || tag === "TEXTAREA") return;
         if (e.code === "Space") { e.preventDefault(); state.fcFlipped = !state.fcFlipped; renderFlashcard(); }
         else if (e.key === "ArrowRight") { state.fcIndex++; state.fcFlipped = false; renderFlashcard(); }
         else if (e.key === "ArrowLeft") { state.fcIndex--; state.fcFlipped = false; renderFlashcard(); }
@@ -2021,13 +2068,23 @@ a { color: inherit; text-decoration: none; }
         }
       });
 
-      // TTS voice & rate preferences
+      // Model & TTS preferences
       try {
+        const sm = localStorage.getItem("vocab_ai_model_v1");
         const sv = localStorage.getItem("yt_tts_voice");
         const sr = localStorage.getItem("yt_tts_rate");
+        const modelEl = document.getElementById("aiModel");
+        if (sm && modelEl && [...modelEl.options].some(o => o.value === sm)) {
+          state.aiModel = sm;
+          modelEl.value = sm;
+        }
         if (sv) { state.ttsVoice = sv; document.getElementById("ttsVoice").value = sv; }
         if (sr) { state.ttsRate = sr; document.getElementById("ttsRate").value = sr; }
       } catch (e) {}
+      document.getElementById("aiModel").addEventListener("change", (e) => {
+        state.aiModel = e.target.value;
+        try { localStorage.setItem("vocab_ai_model_v1", state.aiModel); } catch (err) {}
+      });
       document.getElementById("ttsVoice").addEventListener("change", (e) => {
         state.ttsVoice = e.target.value;
         try { localStorage.setItem("yt_tts_voice", state.ttsVoice); } catch (err) {}
@@ -2046,6 +2103,6 @@ a { color: inherit; text-decoration: none; }
       checkAiHealth();
     })();
   </script>
-  <!-- build:template_v2_multiturn_tutor -->
+  <!-- build:template_v2_sonnet_memory_multiline -->
 </body>
 </html>
